@@ -35,7 +35,7 @@ const nav = [
   ["overview", "总览", Home],
   ["analytics", "数据分析", BarChart3],
   ["users", "用户画像", Users],
-  ["ai", "AI工作台", Bot],
+  ["ai", "AI数字智能体", Bot],
   ["resources", "演艺资源", Layers],
   ["demands", "需求大厅", ClipboardList],
   ["orders", "交易管理", ShoppingBag],
@@ -164,7 +164,7 @@ function Admin({ onOpen }) {
             <Resources onOpen={onOpen} query={query} onQueryChange={setQuery} />
           ) : null}
           {page === "users" ? <UsersPage /> : null}
-          {page === "ai" ? <AI /> : null}
+          {page === "ai" ? <AI onOpen={onOpen} /> : null}
           {page === "demands" ? <Demands onOpen={onOpen} /> : null}
           {page === "orders" ? <Transactions /> : null}
           {page === "operations" ? <Operations /> : null}

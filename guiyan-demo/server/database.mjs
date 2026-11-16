@@ -2,6 +2,7 @@ import { enrichCatalog } from "./catalog-content.mjs";
 import { enrichResourceArtwork } from "./resource-artwork.mjs";
 import { upgradeReview } from "./review-upgrade.mjs";
 import { upgradeExtensions } from "./extension-schema.mjs";
+import { upgradeAgent } from "./agent-schema.mjs";
 // Keep SQL dialect differences and request transactions outside business routes.
 export async function openSqliteStore(filename) {
   const { openDatabase } = await import("./db.mjs");
@@ -12,6 +13,7 @@ export async function openSqliteStore(filename) {
     await enrichResourceArtwork(db);
     await upgradeReview(db);
     await upgradeExtensions(db);
+    await upgradeAgent(db);
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");

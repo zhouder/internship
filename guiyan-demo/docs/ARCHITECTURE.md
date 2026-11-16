@@ -56,7 +56,7 @@ stateDiagram-v2
 | audit_logs | 登录、资源变更、订单、同步与审核操作记录 |
 | settings | 库存阈值等演示配置 |
 
-实体定义以 `server/schema.mjs` 及 `server/review-upgrade.mjs` 中的增量字段为准；SQLite和PostgreSQL适配器均执行幂等升级。`server/catalog-content.mjs`提供可重复安全执行的内容扩充。正式数据库设计文档应同时记录基础结构和增量字段。
+实体定义以 `server/schema.mjs`、`server/review-upgrade.mjs`、`server/extension-schema.mjs`、`server/agent-schema.mjs` 为准；SQLite和PostgreSQL适配器均执行幂等升级。`server/catalog-content.mjs`提供可重复安全执行的内容扩充。正式数据库设计文档应同时记录基础结构和增量字段。
 
 ## 主要API
 
@@ -93,6 +93,24 @@ stateDiagram-v2
 ## 后续对接
 
 内部API真实执行数据库读写；DeepSeek通过服务端适配器进行真实调用，其余外部业务服务保持模拟。模型不能直接变更订单或资金；真实API密钥不进入H5或小程序源码。任何真实支付或版权交易都超出当前Demo范围。
+
+## 数字智能体与知识服务
+
+文小惠采用服务端编排、DeepSeek工具调用与中文BM25检索。资源查询和本人订单工具复用现有业务库；知识资料按发布状态、可见范围及当前版本检索后进入生成上下文，页面展示实际来源。数字向导形象与朗读在客户端呈现。实现范围、七张新增表及接口见[智能体说明](AGENT.md)。
+
+```mermaid
+flowchart LR
+  U[用户提出需求] --> C[识别并校验条件]
+  C --> R[公开资源与实时余量]
+  C --> K[已发布知识分块及BM25检索]
+  R --> A[DeepSeek只读工具调用与回答]
+  K --> A
+  A --> O[推荐卡片及知识出处]
+  O --> B[原有预约与票务流程]
+  O --> F[曝光 点击 帮助反馈]
+  F --> E[后台评估与资料维护]
+  E --> K
+```
 
 
 ## 补充业务与自动任务

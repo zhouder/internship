@@ -10,6 +10,7 @@ import { createInsights, dayOf, shiftDay } from "./insights.mjs";
 import { inventoryMode } from "./review-upgrade.mjs";
 import { createDemoExtensions } from "./demo-extensions.mjs";
 import { createBookingSlots } from "./booking-slots.mjs";
+import { createAgentService } from "./agent.mjs";
 import { operatorAnswer, supportAnswer, copyAnswer } from "./assistants.mjs";
 import {
   createDeepseek,
@@ -131,6 +132,7 @@ export async function createApp({
     text,
     currentDay,
   });
+  const agent = createAgentService({ db, ai, all, get, run, slots, currentDay, resourceRow, audit });
   async function saveProfileSnapshots(source = "manual") {
     const profiles = await profileRows(),
       day = currentDay();
@@ -269,6 +271,8 @@ export async function createApp({
         return u;
       };
       if (await ops.handle({ p, b, req, session, needUser, needAdmin, send }))
+        return;
+      if (await agent.handle({ p, b, req, url, needUser, needAdmin, send, res }))
         return;
       if (p === "/api/health") {
         send({
@@ -682,6 +686,7 @@ export async function createApp({
             b.stock ?? 100,
             Number(result.lastInsertRowid),
           );
+        await agent.syncResources();
         send({
           ok: true,
           id: Number(result.lastInsertRowid),
@@ -755,6 +760,7 @@ export async function createApp({
             r.id,
           );
         }
+        await agent.syncResources();
         send({
           ok: true,
         });
@@ -776,6 +782,7 @@ export async function createApp({
           r.id,
         );
         await audit(u, "剧目渠道同步", r.name + "：抖音、小红书、大麦（模拟）");
+        await agent.syncResources();
         send({
           ok: true,
           message: "剧目已模拟同步至抖音、小红书和大麦，未发送外部请求。",

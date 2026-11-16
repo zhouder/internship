@@ -307,5 +307,65 @@ export function createDeepseek(options = {}) {
       active--;
     }
   }
-  return { info, generate, configured, limits };
+  async function generateAgent({ prompt, history, tools, firstTool, execute, fallback, onRequest, instructions }) {
+    if (!configured) return local(fallback, enabled ? "not_configured" : "disabled");
+    if (active >= 2) return local(fallback, "busy");
+    active++;
+    const started = Date.now(), usage = { input: 0, output: 0, calls: 0 };
+    try {
+      const endpoint = new URL(base.replace(/\/+$/, "") + "/chat/completions");
+      if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash || !(endpoint.protocol === "https:" || endpoint.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname))) throw Error("network");
+      const messages = [
+        { role: "system", content: instructions },
+        ...history.filter((m) => ["user", "assistant"].includes(m.role)).slice(-6).map((m) => ({ role: m.role, content: m.content.slice(0, 1800) })),
+        { role: "user", content: prompt },
+      ];
+      const allowed = new Set(tools.map((t) => t.function.name));
+      let executions = 0;
+      for (let round = 0; round < 3; round++) {
+        const blocked = await onRequest();
+        if (blocked) return { ...local(fallback, blocked), usage };
+        const remaining = 48000 - (Date.now() - started);
+        if (remaining < 1000) throw Error("timeout");
+        usage.calls++;
+        const response = await request(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
+          body: JSON.stringify({ model, messages, tools, tool_choice: round === 0 ? { type: "function", function: { name: firstTool } } : "auto", thinking: { type: "disabled" }, stream: false, max_tokens: 1600 }),
+          signal: AbortSignal.timeout(Math.min(timeout, remaining)),
+        });
+        if (!response.ok) {
+          await response.body?.cancel();
+          throw Error([401, 403].includes(response.status) ? "auth" : response.status === 402 ? "quota" : response.status === 429 || response.status >= 500 ? "busy" : "invalid_response");
+        }
+        const data = await response.json(), choice = data.choices?.[0], message = choice?.message;
+        usage.input += Number(data.usage?.prompt_tokens) || 0;
+        usage.output += Number(data.usage?.completion_tokens) || 0;
+        if (!message) throw Error("invalid_response");
+        if (Array.isArray(message.tool_calls) && message.tool_calls.length) {
+          if (message.tool_calls.length > 5 || executions + message.tool_calls.length > 6 || choice.finish_reason !== "tool_calls") throw Error("invalid_response");
+          const calls = message.tool_calls;
+          if (calls.some((c) => !c.id || !allowed.has(c.function?.name) || typeof c.function.arguments !== "string" || c.function.arguments.length > 5000)) throw Error("invalid_response");
+          messages.push({ role: "assistant", content: message.content || null, tool_calls: calls });
+          for (const call of calls) {
+            executions++;
+            let result;
+            try { result = await execute(call.function.name, JSON.parse(call.function.arguments)); }
+            catch { result = { error: "工具参数无效，请使用用户已确认的条件，或说明当前无法查询。" }; }
+            messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result).slice(0, 18000) });
+          }
+          continue;
+        }
+        if (choice.finish_reason !== "stop" || typeof message.content !== "string") throw Error("invalid_response");
+        const raw = message.content.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+        const result = JSON.parse(raw);
+        if (typeof result.answer !== "string" || !result.answer.trim() || result.answer.length > 4500) throw Error("invalid_response");
+        return { answer: redact(result.answer.trim()), provider: "deepseek", model, mock: false, dataMode: "demo", fallback: false, usage };
+      }
+      return { ...local(fallback, "invalid_response"), usage };
+    } catch (error) {
+      return { ...local(fallback, error.name === "TimeoutError" || error.name === "AbortError" ? "timeout" : Object.hasOwn(reasons, error.message) ? error.message : error instanceof SyntaxError ? "invalid_response" : "network"), usage };
+    } finally { active--; }
+  }
+  return { info, generate, generateAgent, configured, limits };
 }

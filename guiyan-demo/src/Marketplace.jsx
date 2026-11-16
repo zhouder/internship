@@ -16,6 +16,7 @@ import { Profile, Messages } from "./Mobile";
 import { Demands } from "./pages/Demands";
 import { Transactions } from "./pages/Transactions";
 import { AI } from "./pages/AI";
+import { AgentEntry } from "./pages/Agent";
 import { money } from "./api";
 import { matchesSearch, rankRecommendations } from "./search";
 
@@ -176,6 +177,7 @@ export function Desktop({ onOpen }) {
               ["resources", "演艺资源"],
               ["demands", "需求大厅"],
               ["topics", "文旅专题"],
+              ["ai", "文小惠"],
             ].map(([key, text]) => (
               <button
                 key={key}
@@ -239,6 +241,7 @@ export function Desktop({ onOpen }) {
             <Hero desktop onDiscover={discover} />
             <div className="site-container">
               <Categories desktop onSelect={discover} />
+              <AgentEntry onOpen={() => navigate("ai")} />
               <section className="featured-section">
                 <div className="site-section-title">
                   <h2>本周精选</h2>
@@ -475,7 +478,7 @@ export function Desktop({ onOpen }) {
         ) : null}
         {page === "ai" ? (
           <div className="site-container website-page">
-            <AI />
+            <AI onOpen={open} />
           </div>
         ) : null}
       </main>

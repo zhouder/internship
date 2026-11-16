@@ -4,11 +4,29 @@ import { Send, Sparkles, Bot } from "lucide-react";
 import { useApp } from "../state";
 import { api } from "../api";
 import { PageTitle, Badge, Panel } from "../ui";
-export function AI({ mobile = false }) {
+import { Agent } from "./Agent";
+import { Knowledge, AgentMetrics } from "./Knowledge";
+import "../agent.css";
+
+export function AI({ mobile = false, onOpen }) {
+  const { data } = useApp();
+  const admin = data.user?.role === "admin";
+  const [tab, setTab] = useState("agent");
+  const tabs = [["agent", "文小惠推荐"], ...(admin ? [["operator", "运营问数"]] : []), ["copy", "文案生成"], ...(admin ? [["knowledge", "知识库"], ["metrics", "推荐评估"]] : [])];
+  return <div className="agent-surface">
+    <PageTitle title={admin ? "AI数字智能体" : "文小惠"} subtitle={admin ? "推荐服务、知识资料与运行评估" : "懂你的想法，也让每次推荐有据可查"} />
+    <div className="agent-tabs" aria-label="智能服务导航">{tabs.map(([key, label]) => <button key={key} onClick={() => setTab(key)} className={tab === key ? "active" : ""} aria-pressed={tab === key}>{label}</button>)}</div>
+    {tab === "agent" ? <Agent key={data.user.id} onOpen={onOpen} mobile={mobile} /> : null}
+    {tab === "operator" || tab === "copy" ? <LegacyAI key={tab} kind={tab} /> : null}
+    {tab === "knowledge" && admin ? <Knowledge /> : null}
+    {tab === "metrics" && admin ? <AgentMetrics /> : null}
+  </div>;
+}
+
+function LegacyAI({ kind }) {
   const { data, setToast } = useApp();
   const operator = data.user?.role === "admin";
-  const [kind, setKind] = useState(operator ? "operator" : "support"),
-    [input, setInput] = useState(""),
+  const [input, setInput] = useState(""),
     [loading, setLoading] = useState(false),
     [histories, setHistories] = useState({
       operator: [],
@@ -52,34 +70,6 @@ export function AI({ mobile = false }) {
   }
   return (
     <>
-      <PageTitle
-        title={operator ? "AI工作台" : "智能客服"}
-        subtitle={
-          operator ? "运营问数、咨询解答与宣传文案" : "咨询解答与宣传文案"
-        }
-      />
-      <div className="category-tabs">
-        {(!operator
-          ? [
-              ["support", "智能客服"],
-              ["copy", "文案生成"],
-            ]
-          : [
-              ["operator", "运营助手"],
-              ["support", "智能客服"],
-              ["copy", "AIGC文案"],
-            ]
-        ).map(([k, v]) => (
-          <button
-            key={k}
-            className={kind === k ? "active" : ""}
-            disabled={loading}
-            onClick={() => setKind(k)}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
       <div className="ai-layout">
         <section className="chat-panel">
           <div className="chat-heading">

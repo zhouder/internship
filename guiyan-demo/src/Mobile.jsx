@@ -39,6 +39,7 @@ import {
 import { Demands, MessageForm } from "./pages/Demands";
 import { Transactions } from "./pages/Transactions";
 import { AI } from "./pages/AI";
+import { AgentEntry } from "./pages/Agent";
 import { Hero, Categories, Stories } from "./MarketComponents";
 import { Benefits } from "./Benefits";
 
@@ -75,7 +76,7 @@ export function Profile({ onLogin, onNavigate }) {
       MessageCircle,
       data.messages.filter((m) => !m.is_read).length,
     ],
-    ["智能客服", "ai", Bot, ""],
+    ["文小惠推荐助手", "ai", Bot, ""],
     ["个人资料与偏好", "edit", Settings, ""],
   ];
   return (
@@ -316,6 +317,7 @@ export function Mobile({ onOpen }) {
             <>
               <Hero onDiscover={discover} />
               <Categories onSelect={discover} />
+              <AgentEntry mobile onOpen={() => navigate("ai")} />
               <section className="mobile-recommend">
                 <div className="section-title">
                   <h2>{data.user ? "为你推荐" : "推荐资源"}</h2>
@@ -466,7 +468,7 @@ export function Mobile({ onOpen }) {
           ) : null}
           {page === "ai" ? (
             <div className="mobile-section">
-              <AI mobile />
+              <AI mobile onOpen={open} />
             </div>
           ) : null}
         </main>

@@ -8,6 +8,7 @@ const result = spawnSync(
     "--experimental-sqlite",
     "--test",
     "tests/api.test.mjs",
+    "tests/agent.test.mjs",
     "tests/deepseek.test.mjs",
     "tests/ledger.test.mjs",
   ],
