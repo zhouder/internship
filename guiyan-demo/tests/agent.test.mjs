@@ -87,6 +87,14 @@ test("预算口径缺失时不猜测多人总价，返回澄清问题", async ()
   const r = await api("/agent", { method: "POST", body: { prompt: "南宁，两个人预算300元推荐演出" } });
   assert.equal(r.status, 200);assert.equal(r.body.conditions.budgetMode, "unknown");assert.equal(r.body.resources.length, 0);assert.match(r.body.answer, /总预算.*每人/);
 });
+test("预算待确认时仍能咨询票务规则和查询本人订单", async () => {
+  const pending = await api("/agent", { method: "POST", body: { prompt: "两个人预算300元推荐演出" } });
+  const sessionId = pending.body.sessionId;
+  const faq = await api("/agent", { method: "POST", body: { sessionId, prompt: "电子票怎么打印" } });
+  assert.equal(faq.status, 200);assert.match(faq.body.answer, /电子票/);assert.ok(!faq.body.answer.includes("请在“筛选条件”中确认预算口径"));
+  const orders = await api("/agent", { method: "POST", body: { sessionId, prompt: "查我的订单" } });
+  assert.equal(orders.status, 200);assert.match(orders.body.answer, /订单/);assert.ok(!orders.body.answer.includes("请在“筛选条件”中确认预算口径"));
+});
 test("模型工具调用受允许列表限制，凭据不进入工具或最终结果", async () => {
   const requests = [], executed = [];
   const provider = createDeepseek({ apiKey: "sk-test-agent-only", enabled: true, fetchImpl: async (_, options) => {
